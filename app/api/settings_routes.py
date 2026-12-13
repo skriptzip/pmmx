@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -29,6 +30,7 @@ class SettingsPayload(BaseModel):
     owned_streaming_services: list[str] | None = None
     streaming_region: str | None = None
     notification_config: dict | None = None
+    min_quality: Literal[0, 480, 720, 1080, 2160] | None = None
 
 
 @router.get("")
@@ -40,6 +42,7 @@ async def get_settings_endpoint(user: User = Depends(get_current_user)):
         "subtitle_langs": json.loads(user.preferred_subtitle_langs) if user.preferred_subtitle_langs else _DEFAULT_SUBTITLES,
         "owned_streaming_services": json.loads(user.owned_streaming_services) if user.owned_streaming_services else [],
         "streaming_region": user.streaming_region or "DE",
+        "min_quality": 1080 if user.min_quality is None else user.min_quality,
         "notification_provider": nc.get("provider", ""),
         "ntfy_url": nc.get("ntfy_url", "https://ntfy.sh"),
         "ntfy_topic": nc.get("ntfy_topic", "pmmx"),
@@ -63,6 +66,8 @@ async def update_settings(
         user.owned_streaming_services = json.dumps(body.owned_streaming_services)
     if body.streaming_region is not None:
         user.streaming_region = body.streaming_region
+    if body.min_quality is not None:
+        user.min_quality = body.min_quality
     if body.notification_config is not None:
         existing = json.loads(user.notification_config) if user.notification_config else {}
         incoming = {

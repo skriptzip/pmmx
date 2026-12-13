@@ -31,6 +31,7 @@ class User(Base):
     owned_streaming_services = Column(Text, default=None)
     streaming_region = Column(Text, default=None)
     notification_config = Column(Text, default=None)
+    min_quality = Column(Integer, default=None)       # warn below this; 0 = off
     created_at = Column(DateTime(timezone=True), default=_now)
     last_login = Column(DateTime(timezone=True), default=_now, onupdate=_now)
 
@@ -119,6 +120,7 @@ class LibraryMovie(Base):
     collection_name = Column(String, nullable=True)
     release_date = Column(String, nullable=True)
     status = Column(String, default="present")        # present | missing | upcoming | streamable
+    quality = Column(Integer, nullable=True)          # best version in Plex, e.g. 1080
     streaming_services = Column(Text, default="[]")
     last_updated = Column(DateTime(timezone=True), default=_now)
 
@@ -143,6 +145,8 @@ class LibraryShow(Base):
     episodes_present = Column(Integer, default=0)
     missing_count = Column(Integer, default=0)
     status = Column(String, default="complete")       # complete | incomplete
+    quality_min = Column(Integer, nullable=True)      # weakest episode (best version each)
+    quality_max = Column(Integer, nullable=True)
     last_updated = Column(DateTime(timezone=True), default=_now)
 
     user = relationship("User", back_populates="library_shows")

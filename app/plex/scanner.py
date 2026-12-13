@@ -9,6 +9,19 @@ from plexapi.video import Movie, Show
 logger = logging.getLogger(__name__)
 
 
+def media_quality(media) -> int | None:
+    """Vertical resolution class of the best version: 2160, 1080, 720, 576, 480."""
+    named = {"4k": 2160, "sd": 480}
+    found = []
+    for m in media:
+        raw = str(m.videoResolution or "").lower()
+        if raw in named:
+            found.append(named[raw])
+        elif raw.isdigit():
+            found.append(int(raw))
+    return max(found, default=None)
+
+
 class PlexScanner:
     """Stateless Plex scanner. token + server_name come from the authenticated
     user's DB record (populated during Plex OAuth login)."""
@@ -41,6 +54,13 @@ class PlexScanner:
             logger.info("Scanning movie library: %s", section.title)
             for movie in section.all():
                 results.append(self._extract_movie(movie))
+        # the same movie in several libraries counts with its best copy
+        best: dict[int, int] = {}
+        for m in results:
+            if m["tmdb_id"] and m["quality"]:
+                best[m["tmdb_id"]] = max(best.get(m["tmdb_id"], 0), m["quality"])
+        for m in results:
+            m["quality"] = best.get(m["tmdb_id"], m["quality"])
         logger.info("Movies found: %d", len(results))
         return results
 
@@ -74,12 +94,14 @@ class PlexScanner:
             "year": movie.year,
             "tmdb_id": self._guid(movie, "tmdb"),
             "imdb_id": self._guid(movie, "imdb"),
+            "quality": media_quality(movie.media),
             "audio_languages": sorted(audio),
             "subtitle_languages": sorted(subs),
         }
 
     def _extract_show(self, show: Show) -> dict:
         seasons = []
+        qualities: list[int] = []
         for season in show.seasons():
             episodes = []
             for ep in season.episodes():
@@ -89,6 +111,10 @@ class PlexScanner:
                     for part in media.parts:
                         audio.update(s.languageCode for s in part.audioStreams() if s.languageCode)
                         subs.update(s.languageCode for s in part.subtitleStreams() if s.languageCode)
+                # specials are often SD and would trigger warnings for a good show
+                quality = media_quality(ep.media)
+                if quality and season.index != 0:
+                    qualities.append(quality)
                 episodes.append({
                     "episode_number": ep.index,
                     "title": ep.title,
@@ -109,6 +135,8 @@ class PlexScanner:
             "tvdb_id": self._guid(show, "tvdb"),
             "imdb_id": self._guid(show, "imdb"),
             "seasons": seasons,
+            "quality_min": min(qualities, default=None),
+            "quality_max": max(qualities, default=None),
         }
 
     @staticmethod

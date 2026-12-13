@@ -247,6 +247,8 @@ class ScanOrchestrator:
             lib.episodes_present = entry["episodes_present"]
             lib.missing_count = entry["missing_count"]
             lib.status = entry["status"]
+            lib.quality_min = entry["quality_min"]
+            lib.quality_max = entry["quality_max"]
             lib.last_updated = _now()
             await self.db.commit()
             logger.info("Refreshed show %r [%s]: %d missing", lib.title, self.user.username, len(missing))
@@ -384,6 +386,7 @@ class ScanOrchestrator:
                 release_date=m.get("release_date"),
                 status=status,
                 streaming_services=old_svcs,
+                quality=m.get("quality"),
             ))
 
         await self.db.execute(delete(LibraryShow).where(LibraryShow.user_id == self.user.id))
@@ -399,6 +402,8 @@ class ScanOrchestrator:
                 episodes_present=s.get("episodes_present", 0),
                 missing_count=s.get("missing_count", 0),
                 status=s.get("status", "complete"),
+                quality_min=s.get("quality_min"),
+                quality_max=s.get("quality_max"),
             ))
         await self.db.commit()
 

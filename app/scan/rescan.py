@@ -60,6 +60,7 @@ async def _apply_movies(db: AsyncSession, user_id: int, movies: list[dict], stat
         if tmdb_id in plex:
             row.status = "present"
             row.plex_key = plex[tmdb_id]["plex_key"]
+            row.quality = plex[tmdb_id].get("quality")
         elif row.plex_key is not None:
             # was in Plex, isn't anymore
             stats["movies_gone"] += 1
@@ -67,6 +68,7 @@ async def _apply_movies(db: AsyncSession, user_id: int, movies: list[dict], stat
                 await db.delete(row)  # without a collection nothing says it should exist
                 continue
             row.plex_key = None
+            row.quality = None
             row.status = _open_status(row.streaming_services)
             if tmdb_id not in open_rows:
                 db.add(MissingMovie(
@@ -101,6 +103,7 @@ async def _apply_movies(db: AsyncSession, user_id: int, movies: list[dict], stat
             title=m["title"],
             year=m.get("year"),
             status="present",
+            quality=m.get("quality"),
         ))
 
 
@@ -143,6 +146,8 @@ async def _apply_shows(db: AsyncSession, user_id: int, shows: list[dict], stats:
                 ep.status = _open_status(ep.streaming_services)
 
         row.episodes_present = len(present)
+        row.quality_min = show.get("quality_min")
+        row.quality_max = show.get("quality_max")
         row.missing_count = remaining
         row.status = "complete" if remaining == 0 else "incomplete"
         row.last_updated = datetime.now(timezone.utc)

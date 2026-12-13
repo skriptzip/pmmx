@@ -58,6 +58,7 @@ def find_missing_movies(
             "collection_name": coll["name"] if coll else None,
             "release_date": details.get("release_date"),
             "status": "present",
+            "quality": movie.get("quality"),
         })
 
     missing: list[dict] = []

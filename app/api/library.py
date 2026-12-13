@@ -35,6 +35,7 @@ async def library_movies(
             "collection_name": m.collection_name,
             "release_date": m.release_date,
             "status": m.status,
+            "quality": m.quality,
             "streaming_services": json.loads(m.streaming_services or "[]"),
         }
         for m in result.scalars().all()
@@ -82,6 +83,8 @@ async def show_items(
             "streamable_count": info["streamable"],
             "streaming_services": info["services"],
             "status": s.status,
+            "quality_min": s.quality_min,
+            "quality_max": s.quality_max,
         })
     return out
 

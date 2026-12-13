@@ -52,6 +52,8 @@ def check_show(
             "episodes_present": episodes_present,
             "missing_count": 0,
             "status": "complete",
+            "quality_min": show.get("quality_min"),
+            "quality_max": show.get("quality_max"),
         }
 
     seasons = [s["season_number"] for s in show_details.get("seasons", []) if s["season_number"] != 0]
@@ -108,6 +110,8 @@ def check_show(
         "episodes_present": episodes_present,
         "missing_count": len(missing),
         "status": "complete" if not missing else "incomplete",
+        "quality_min": show.get("quality_min"),
+        "quality_max": show.get("quality_max"),
     }
 
 
