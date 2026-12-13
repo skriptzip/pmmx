@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { AlertTriangle, Check, HardDrive, Loader2, Search, X } from 'lucide-react'
-import { getMissingAudio, getMissingEpisodes, getMissingMovies, getScanProgress, getScanStatus, triggerScan } from '../api/client'
+import { getLibraryMovies, getLibraryShows, getMissingAudio, getMissingEpisodes, getMissingMovies, getScanProgress, getScanStatus, getSettings, triggerScan } from '../api/client'
 import type { Me, ScanProgress } from '../api/types'
 import { dateLocale, t } from '../i18n'
+import { isLowQuality, qualityLabel } from '../quality'
 
 function ProgressBar({ value, total }: { value: number; total: number }) {
   const pct = total > 0 ? Math.round((value / total) * 100) : 0
@@ -82,6 +84,16 @@ export function Dashboard({ user }: { user: Me }) {
   const audio = useQuery({ queryKey: ['missing-audio'], queryFn: getMissingAudio })
   const scans = useQuery({ queryKey: ['scan-status'], queryFn: getScanStatus, refetchInterval: 5000 })
 
+  const minQuality = useQuery({ queryKey: ['settings'], queryFn: getSettings }).data?.min_quality ?? 0
+  const libMovies = useQuery({ queryKey: ['library-movies', 'all'], queryFn: () => getLibraryMovies(), enabled: minQuality > 0 })
+  const libShows = useQuery({ queryKey: ['library-shows', 'all'], queryFn: () => getLibraryShows(), enabled: minQuality > 0 })
+  const lowCards = minQuality === 0 ? [] : [
+    { to: '/library?low=movies', label: t('dash.lowMovies', { q: qualityLabel(minQuality) }),
+      value: libMovies.data?.filter(m => isLowQuality(m.quality, minQuality)).length ?? '–' },
+    { to: '/library?low=shows', label: t('dash.lowShows', { q: qualityLabel(minQuality) }),
+      value: libShows.data?.filter(s => isLowQuality(s.quality_min, minQuality)).length ?? '–' },
+  ]
+
   const latestScan = scans.data?.[0]
   const isScanning = latestScan?.status === 'running'
 
@@ -133,6 +145,13 @@ export function Dashboard({ user }: { user: Me }) {
             <div className="stat-value">{stat.value}</div>
             <div className="stat-label">{stat.label}</div>
           </div>
+        ))}
+        {lowCards.map(card => (
+          <Link key={card.to} to={card.to} className="stat-card"
+            style={{ ['--stat-color' as string]: 'var(--warning)', textDecoration: 'none', color: 'inherit' }}>
+            <div className="stat-value">{card.value}</div>
+            <div className="stat-label">{card.label}</div>
+          </Link>
         ))}
       </div>
 

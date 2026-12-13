@@ -2,12 +2,13 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Clapperboard, ExternalLink, Film, Loader2, RefreshCw, Search, TriangleAlert, Tv, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useSearchParams } from 'react-router-dom'
 import { getLibraryMovies, getLibraryShows, getMissingEpisodes, getSettings, refreshShow } from '../api/client'
 import type { LibraryMovie, LibraryShow, MissingEpisode, StreamingService } from '../api/types'
 import { PosterProviders, ProviderLogos, TYPE_LABEL } from '../components/ProviderLogos'
 import { useProgressive } from '../hooks/useProgressive'
 import { locale, t } from '../i18n'
-import { qualityLabel } from '../quality'
+import { isLowQuality, qualityLabel } from '../quality'
 
 const TMDB = 'https://image.tmdb.org/t/p'
 const TMDB_IMG = `${TMDB}/w342`
@@ -28,8 +29,8 @@ function useBodyLock() {
   }, [])
 }
 
-type MovieFilter = 'all' | 'present' | 'missing' | 'upcoming' | 'streamable'
-type ShowFilter  = 'all' | 'complete' | 'incomplete' | 'upcoming' | 'streamable'
+type MovieFilter = 'all' | 'present' | 'missing' | 'upcoming' | 'streamable' | 'low'
+type ShowFilter  = 'all' | 'complete' | 'incomplete' | 'upcoming' | 'streamable' | 'low'
 
 const MOVIE_FILTERS: { label: string; value: MovieFilter }[] = [
   { label: t('common.everything'), value: 'all' },
@@ -54,7 +55,7 @@ function QualityBadge({ quality, className }: { quality: number | null; classNam
   const { data } = useQuery({ queryKey: ['settings'], queryFn: getSettings })
   if (!quality) return null
   const min = data?.min_quality ?? 0
-  const low = quality < min
+  const low = isLowQuality(quality, min)
   const hint = low ? t('lib.lowQuality', { q: qualityLabel(min) }) : undefined
   return (
     <span className={`${className}${low ? ' low' : ''}`} title={hint}>
@@ -408,31 +409,39 @@ function ShowDetailPanel({ show, onClose, onUpdated }: {
 // ─── Library page ─────────────────────────────────────────────────────────────
 
 export function Library() {
-  const [tab, setTab] = useState<'movies' | 'shows'>('movies')
-  const [movieFilter, setMovieFilter] = useState<MovieFilter>('all')
-  const [showFilter, setShowFilter] = useState<ShowFilter>('all')
+  // ?low=movies|shows kommt von den Kacheln der Uebersicht
+  const lowParam = useSearchParams()[0].get('low')
+  const [tab, setTab] = useState<'movies' | 'shows'>(lowParam === 'shows' ? 'shows' : 'movies')
+  const [movieFilter, setMovieFilter] = useState<MovieFilter>(lowParam === 'movies' ? 'low' : 'all')
+  const [showFilter, setShowFilter] = useState<ShowFilter>(lowParam === 'shows' ? 'low' : 'all')
+  const minQuality = useQuery({ queryKey: ['settings'], queryFn: getSettings }).data?.min_quality ?? 0
+  // "low" kennt der Server nicht: alles laden und hier filtern
+  const movieStatus = movieFilter === 'low' ? 'all' : movieFilter
+  const showStatus = showFilter === 'low' ? 'all' : showFilter
   const [search, setSearch] = useState('')
   const [selectedShow, setSelectedShow] = useState<LibraryShow | null>(null)
   const [selectedMovie, setSelectedMovie] = useState<LibraryMovie | null>(null)
 
   const moviesQ = useQuery({
-    queryKey: ['library-movies', movieFilter],
-    queryFn: () => getLibraryMovies(movieFilter),
+    queryKey: ['library-movies', movieStatus],
+    queryFn: () => getLibraryMovies(movieStatus),
     enabled: tab === 'movies',
   })
 
   const showsQ = useQuery({
-    queryKey: ['library-shows', showFilter],
-    queryFn: () => getLibraryShows(showFilter),
+    queryKey: ['library-shows', showStatus],
+    queryFn: () => getLibraryShows(showStatus),
     enabled: tab === 'shows',
   })
 
   const q = search.trim().toLowerCase()
   const filteredMovies = (moviesQ.data ?? []).filter(m =>
-    !q || m.title.toLowerCase().includes(q) || (m.collection_name ?? '').toLowerCase().includes(q)
+    (movieFilter !== 'low' || isLowQuality(m.quality, minQuality)) &&
+    (!q || m.title.toLowerCase().includes(q) || (m.collection_name ?? '').toLowerCase().includes(q))
   )
   const filteredShows = (showsQ.data ?? []).filter(s =>
-    !q || s.title.toLowerCase().includes(q)
+    (showFilter !== 'low' || isLowQuality(s.quality_min, minQuality)) &&
+    (!q || s.title.toLowerCase().includes(q))
   )
 
   const movieGroups = filteredMovies.reduce<Record<string, LibraryMovie[]>>((acc, m) => {
@@ -497,6 +506,12 @@ export function Library() {
               {f.label}
             </button>
           ))}
+          {minQuality > 0 && (
+            <button className={`filter-chip${movieFilter === 'low' ? ' active' : ''}`}
+              onClick={() => setMovieFilter('low')}>
+              {t('lib.filterLow', { q: qualityLabel(minQuality) })}
+            </button>
+          )}
         </div>
       ) : (
         <div className="filter-row">
@@ -506,6 +521,12 @@ export function Library() {
               {f.label}
             </button>
           ))}
+          {minQuality > 0 && (
+            <button className={`filter-chip${showFilter === 'low' ? ' active' : ''}`}
+              onClick={() => setShowFilter('low')}>
+              {t('lib.filterLow', { q: qualityLabel(minQuality) })}
+            </button>
+          )}
         </div>
       )}
       </div>
@@ -518,7 +539,9 @@ export function Library() {
           {!moviesQ.isLoading && filteredMovies.length === 0 && (
             <div className="empty-state">
               <div className="icon"><Clapperboard size={48} /></div>
-              <p>{t('lib.noMovies1')}<br />{t('lib.scanHint')}</p>
+              <p>{movieFilter === 'low'
+                ? t('lib.noLow')
+                : <>{t('lib.noMovies1')}<br />{t('lib.scanHint')}</>}</p>
             </div>
           )}
 
@@ -548,7 +571,9 @@ export function Library() {
           {!showsQ.isLoading && filteredShows.length === 0 && (
             <div className="empty-state">
               <div className="icon"><Tv size={48} /></div>
-              <p>{t('lib.noShows1')}<br />{t('lib.scanHint')}</p>
+              <p>{showFilter === 'low'
+                ? t('lib.noLow')
+                : <>{t('lib.noShows1')}<br />{t('lib.scanHint')}</>}</p>
             </div>
           )}
           {visibleShows.length > 0 && (

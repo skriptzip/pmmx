@@ -95,6 +95,10 @@ const de = {
   'lib.noMissingEpisodes': 'Keine fehlenden Episoden. Serie ist vollständig vorhanden.',
   'lib.season': 'Staffel {n}',
   'lib.quality': 'Qualität: {q}',
+  'lib.filterLow': 'Unter {q}',
+  'lib.noLow': 'Nichts unter deiner Qualitätsschwelle.',
+  'dash.lowMovies': 'Filme unter {q}',
+  'dash.lowShows': 'Serien unter {q}',
   'lib.lowQuality': 'unter {q}',
 
   // Fehlend-Seite
@@ -226,6 +230,10 @@ const en: Record<TKey, string> = {
   'lib.noMissingEpisodes': 'No missing episodes. The show is complete.',
   'lib.season': 'Season {n}',
   'lib.quality': 'Quality: {q}',
+  'lib.filterLow': 'Below {q}',
+  'lib.noLow': 'Nothing below your quality threshold.',
+  'dash.lowMovies': 'Movies below {q}',
+  'dash.lowShows': 'Shows below {q}',
   'lib.lowQuality': 'below {q}',
 
   'missing.title': 'Missing',
