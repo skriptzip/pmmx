@@ -279,6 +279,10 @@ button.lang-tag:hover { color: var(--danger); }
 .poster-badge.upcoming   { background: var(--warning);   color: #000; }
 .poster-badge.streamable { background: var(--streamable); color: #fff; }
 .poster-badge.incomplete { background: var(--warning);   color: #000; }
+.quality-badge { display: inline-flex; align-items: center; gap: 3px; background: rgba(0,0,0,.75); color: #fff; text-transform: none; }
+.quality-badge.low { background: var(--warning); color: #000; }
+.quality-inline { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; font-size: 12px; font-weight: 600; }
+.quality-inline.low { color: var(--warning); }
 
 .poster-title-bar {
   position: absolute;

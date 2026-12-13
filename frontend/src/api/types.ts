@@ -67,6 +67,7 @@ export interface LibraryMovie {
   release_date: string | null
   status: 'present' | 'missing' | 'upcoming' | 'streamable'
   streaming_services: StreamingService[]
+  quality: number | null
 }
 
 export interface LibraryShow {
@@ -83,6 +84,8 @@ export interface LibraryShow {
   streamable_count: number
   streaming_services: StreamingService[]
   status: 'complete' | 'incomplete'
+  quality_min: number | null
+  quality_max: number | null
 }
 
 export interface ScanProgress {
@@ -100,6 +103,7 @@ export interface UserSettings {
   subtitle_langs: string[]
   owned_streaming_services: string[]
   streaming_region: string
+  min_quality: number
   notification_provider: string
   ntfy_url: string
   ntfy_topic: string

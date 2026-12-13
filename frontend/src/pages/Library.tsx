@@ -1,12 +1,13 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Clapperboard, ExternalLink, Film, Loader2, RefreshCw, Search, Tv, X } from 'lucide-react'
+import { Clapperboard, ExternalLink, Film, Loader2, RefreshCw, Search, TriangleAlert, Tv, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { getLibraryMovies, getLibraryShows, getMissingEpisodes, refreshShow } from '../api/client'
+import { getLibraryMovies, getLibraryShows, getMissingEpisodes, getSettings, refreshShow } from '../api/client'
 import type { LibraryMovie, LibraryShow, MissingEpisode, StreamingService } from '../api/types'
 import { PosterProviders, ProviderLogos, TYPE_LABEL } from '../components/ProviderLogos'
 import { useProgressive } from '../hooks/useProgressive'
 import { locale, t } from '../i18n'
+import { qualityLabel } from '../quality'
 
 const TMDB = 'https://image.tmdb.org/t/p'
 const TMDB_IMG = `${TMDB}/w342`
@@ -48,6 +49,21 @@ const SHOW_FILTERS: { label: string; value: ShowFilter }[] = [
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
+// Aufloesung der besten Version, mit Warnung unterhalb der eingestellten Schwelle
+function QualityBadge({ quality, className }: { quality: number | null; className: string }) {
+  const { data } = useQuery({ queryKey: ['settings'], queryFn: getSettings })
+  if (!quality) return null
+  const min = data?.min_quality ?? 0
+  const low = quality < min
+  const hint = low ? t('lib.lowQuality', { q: qualityLabel(min) }) : undefined
+  return (
+    <span className={`${className}${low ? ' low' : ''}`} title={hint}>
+      {low && <TriangleAlert size={11} aria-label={hint} />}
+      {qualityLabel(quality)}
+    </span>
+  )
+}
+
 // ─── Movie poster ────────────────────────────────────────────────────────────
 
 function PosterItem({ movie, onClick }: { movie: LibraryMovie; onClick: () => void }) {
@@ -69,6 +85,7 @@ function PosterItem({ movie, onClick }: { movie: LibraryMovie; onClick: () => vo
         </div>
       )}
       <PosterProviders services={movie.streaming_services} />
+      <QualityBadge quality={movie.quality} className="poster-badge quality-badge" />
       <div className="poster-title-bar">
         {movie.title}{movie.year ? ` (${movie.year})` : ''}
       </div>
@@ -130,6 +147,7 @@ function MovieDetailPanel({ movie, onClose }: { movie: LibraryMovie; onClose: ()
             <span className={`badge badge-${movie.status}`}>
               {movie.status === 'missing' ? t('common.missing') : movie.status === 'upcoming' ? t('common.soon') : movie.status === 'streamable' ? t('common.available') : t('common.present')}
             </span>
+            <QualityBadge quality={movie.quality} className="quality-inline" />
           </div>
           <button className="detail-close" onClick={onClose} aria-label="Close">
             <X size={20} />
@@ -204,8 +222,9 @@ function ShowPosterItem({ show, onClick }: { show: LibraryShow; onClick: () => v
           <div className="poster-placeholder">{show.title}</div>
         )}
         {show.status === 'incomplete' && <div className={`poster-overlay ${overlay}`} />}
-        {(pureMissing > 0 || show.upcoming_count > 0) && (
+        {(pureMissing > 0 || show.upcoming_count > 0 || show.quality_min) && (
           <div className="poster-badges">
+            <QualityBadge quality={show.quality_min} className="poster-badge quality-badge" />
             {pureMissing > 0 && <div className="poster-badge missing">{t('lib.nMissing', { n: pureMissing })}</div>}
             {show.upcoming_count > 0 && <div className="poster-badge upcoming">{t('lib.nSoon', { n: show.upcoming_count })}</div>}
           </div>
@@ -317,6 +336,13 @@ function ShowDetailPanel({ show, onClose, onUpdated }: {
             <div style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 6 }}>
               {t('lib.episodesPresent', { a: show.episodes_present, b: show.episodes_total })}
             </div>
+            {show.quality_min && show.quality_max && (
+              <div style={{ fontSize: 13, marginBottom: 6 }}>
+                {t('lib.quality', { q: '' })}
+                <QualityBadge quality={show.quality_min} className="quality-inline" />
+                {show.quality_max !== show.quality_min && ` – ${qualityLabel(show.quality_max)}`}
+              </div>
+            )}
             {show.missing_count > 0
               ? <span className="badge badge-missing">{t('lib.nMissingPl', { n: show.missing_count })}</span>
               : <span style={{ fontSize: 12, color: 'var(--success)', fontWeight: 600 }}>{t('lib.completeCheck')}</span>

@@ -94,6 +94,8 @@ const de = {
   'lib.nEpisodes': ' ({n} Episoden)',
   'lib.noMissingEpisodes': 'Keine fehlenden Episoden. Serie ist vollständig vorhanden.',
   'lib.season': 'Staffel {n}',
+  'lib.quality': 'Qualität: {q}',
+  'lib.lowQuality': 'unter {q}',
 
   // Fehlend-Seite
   'missing.title': 'Fehlend',
@@ -115,6 +117,8 @@ const de = {
   'set.ownServices': 'Eigene Streaming-Dienste',
   'set.ownServicesHint': 'Gesucht wird immer bei allen Anbietern. Deine Auswahl bestimmt nur, wofür du benachrichtigt wirst.',
   'set.region': 'Region',
+  'set.minQuality': 'Qualitätswarnung',
+  'set.minQualityHint': 'Warnt in der Bibliothek, wenn die beste Version unter diesem Wert liegt.',
   'set.notifications': 'Benachrichtigungen',
   'set.provider': 'Dienst',
   'set.off': 'Aus',
@@ -221,6 +225,8 @@ const en: Record<TKey, string> = {
   'lib.nEpisodes': ' ({n} episodes)',
   'lib.noMissingEpisodes': 'No missing episodes. The show is complete.',
   'lib.season': 'Season {n}',
+  'lib.quality': 'Quality: {q}',
+  'lib.lowQuality': 'below {q}',
 
   'missing.title': 'Missing',
   'missing.other': 'Other',
@@ -239,6 +245,8 @@ const en: Record<TKey, string> = {
   'set.ownServices': 'Your streaming services',
   'set.ownServicesHint': 'All providers are always searched. Your selection only determines what you get notified about.',
   'set.region': 'Region',
+  'set.minQuality': 'Quality warning',
+  'set.minQualityHint': 'Warns in the library when the best version is below this value.',
   'set.notifications': 'Notifications',
   'set.provider': 'Service',
   'set.off': 'Off',

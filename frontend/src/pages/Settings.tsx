@@ -4,6 +4,7 @@ import { Radio } from 'lucide-react'
 import { useState } from 'react'
 import { getSettings, triggerScan, updateSettings } from '../api/client'
 import { t } from '../i18n'
+import { qualityLabel } from '../quality'
 
 const STREAMING_OPTIONS = [
   { id: 'netflix', label: 'Netflix' },
@@ -132,6 +133,24 @@ export function Settings({ onLogout }: { onLogout: () => void }) {
             placeholder={t('set.langPlaceholder')} maxLength={3}
             onKeyDown={e => e.key === 'Enter' && addLang('sub')} />
           <button className="btn btn-ghost" style={{ whiteSpace: 'nowrap' }} onClick={() => addLang('sub')}>+</button>
+        </div>
+      </div>
+
+      {/* Quality warning */}
+      <div className="card">
+        <div className="card-title">{t('set.minQuality')}</div>
+        <div className="card-hint">{t('set.minQualityHint')}</div>
+        <div className="chip-row">
+          {[0, 480, 720, 1080, 2160].map(q => (
+            <button
+              key={q}
+              aria-pressed={data.min_quality === q}
+              className={`filter-chip${data.min_quality === q ? ' active' : ''}`}
+              onClick={() => mutation.mutate({ min_quality: q })}
+            >
+              {q === 0 ? t('set.off') : qualityLabel(q)}
+            </button>
+          ))}
         </div>
       </div>
 
