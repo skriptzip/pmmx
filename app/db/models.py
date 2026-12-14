@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from datetime import datetime, timezone
 
-from sqlalchemy import Column, DateTime, ForeignKey, Integer, Text, String, func
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, Text, String, UniqueConstraint, func
 from sqlalchemy.orm import DeclarativeBase, relationship
 
 
@@ -32,6 +32,8 @@ class User(Base):
     streaming_region = Column(Text, default=None)
     notification_config = Column(Text, default=None)
     min_quality = Column(Integer, default=None)       # warn below this; 0 = off
+    server_access = Column(Text, default=None)        # {server_client_id: owned}, from plex.tv at login
+    home_profile = Column(Boolean, default=None)      # signed in through an owner's Plex Home
     created_at = Column(DateTime(timezone=True), default=_now)
     last_login = Column(DateTime(timezone=True), default=_now, onupdate=_now)
 
@@ -150,6 +152,22 @@ class LibraryShow(Base):
     last_updated = Column(DateTime(timezone=True), default=_now)
 
     user = relationship("User", back_populates="library_shows")
+
+
+class MediaRequest(Base):
+    __tablename__ = "media_requests"
+    __table_args__ = (UniqueConstraint("server_id", "tmdb_id", "media_type"),)
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    server_id = Column(String, nullable=False)   # server_client_id the title is requested for
+    tmdb_id = Column(Integer, nullable=False)
+    media_type = Column(String, nullable=False)  # movie | tv
+    title = Column(String, nullable=False)
+    year = Column(Integer, nullable=True)
+    poster_path = Column(String, nullable=True)
+    status = Column(String, default="pending")   # pending | approved | declined
+    created_at = Column(DateTime(timezone=True), default=_now)
 
 
 class ScanRun(Base):

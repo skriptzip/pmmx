@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import logging
 from dataclasses import dataclass, field
 
@@ -21,6 +22,12 @@ class NotificationConfig:
     discord_webhook_url: str = ""
     pushover_token: str = ""
     pushover_user: str = ""
+
+
+def notifier_for(notification_config: str | None) -> "Notifier":
+    """Build a notifier from a user's stored settings JSON."""
+    nc = json.loads(notification_config) if notification_config else {}
+    return Notifier(NotificationConfig(**{k: v for k, v in nc.items() if k in NotificationConfig.__dataclass_fields__}))
 
 
 class Notifier:

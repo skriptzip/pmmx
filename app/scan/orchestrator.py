@@ -13,7 +13,7 @@ from app.config import Settings
 from app.db.models import LibraryMovie, LibraryShow, MissingAudio, MissingEpisode, MissingMovie, NotificationSent, ScanRun, User
 from app.matching.movies import find_missing_movies
 from app.matching.series import check_show, find_missing_episodes
-from app.notifications.notifier import NotificationConfig, Notifier
+from app.notifications.notifier import notifier_for
 from app.plex.scanner import PlexScanner
 from app.scan.progress import clear_progress, set_progress
 from app.scan.rescan import apply_plex_state
@@ -42,7 +42,7 @@ class ScanOrchestrator:
         self._scanner = PlexScanner(user.plex_token, user.server_name)
         self._cache = ResponseCache()
         self._tmdb = TMDbClient(settings.tmdb.api_key, self._cache)
-        self._notifier = self._build_notifier()
+        self._notifier = notifier_for(user.notification_config)
 
     async def _load_cache(self) -> None:
         """Fill the TMDb response cache from the DB; call before any scan that uses matching."""
@@ -56,17 +56,6 @@ class ScanOrchestrator:
         except Exception:
             await self.db.rollback()
             logger.exception("Could not persist TMDb response cache")
-
-    def _build_notifier(self) -> Notifier:
-        nc = json.loads(self.user.notification_config) if self.user.notification_config else {}
-        return Notifier(NotificationConfig(
-            provider=nc.get("provider", ""),
-            ntfy_url=nc.get("ntfy_url", "https://ntfy.sh"),
-            ntfy_topic=nc.get("ntfy_topic", "pmmx"),
-            discord_webhook_url=nc.get("discord_webhook_url", ""),
-            pushover_token=nc.get("pushover_token", ""),
-            pushover_user=nc.get("pushover_user", ""),
-        ))
 
     def _audio_langs(self) -> list[str]:
         if self.user.preferred_audio_langs:

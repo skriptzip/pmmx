@@ -203,5 +203,29 @@ class TMDbClient:
                 result[region] = providers
         return result
 
+    def search(self, query: str, language: str) -> list[dict]:
+        """Movies and shows matching the query, for the request page."""
+        raw = self._call(tmdb.Search().multi, query=query, language=language)
+        return [
+            self._summary(r, r["media_type"])
+            for r in raw.get("results", [])
+            if r.get("media_type") in ("movie", "tv")
+        ]
+
+    def get_summary(self, tmdb_id: int, media_type: str, language: str) -> dict:
+        obj = tmdb.Movies(tmdb_id) if media_type == "movie" else tmdb.TV(tmdb_id)
+        return self._summary(self._call(obj.info, language=language), media_type)
+
+    @staticmethod
+    def _summary(raw: dict, media_type: str) -> dict:
+        released = raw.get("release_date") or raw.get("first_air_date") or ""
+        return {
+            "tmdb_id": raw["id"],
+            "media_type": media_type,
+            "title": raw.get("title") or raw.get("name") or "",
+            "year": int(released[:4]) if released[:4].isdigit() else None,
+            "poster_path": raw.get("poster_path"),
+        }
+
     def close(self) -> None:
         pass

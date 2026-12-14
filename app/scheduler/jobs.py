@@ -6,6 +6,7 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 from sqlalchemy import select
 
+from app.api.deps import has_full_access
 from app.config import get_settings
 from app.db.database import get_session_factory
 from app.db.models import User
@@ -21,7 +22,8 @@ async def _run_full_scan_all() -> None:
     factory = get_session_factory()
     async with factory() as db:
         result = await db.execute(select(User).where(User.server_name != ""))
-        users = result.scalars().all()
+        # request-only accounts pick a server too, but have no library to scan
+        users = [u for u in result.scalars() if has_full_access(u)]
 
     for user in users:
         async with factory() as db:
@@ -37,7 +39,8 @@ async def _run_availability_check_all() -> None:
     factory = get_session_factory()
     async with factory() as db:
         result = await db.execute(select(User).where(User.server_name != ""))
-        users = result.scalars().all()
+        # request-only accounts pick a server too, but have no library to scan
+        users = [u for u in result.scalars() if has_full_access(u)]
 
     for user in users:
         async with factory() as db:

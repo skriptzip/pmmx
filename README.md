@@ -45,6 +45,15 @@ You need Docker with Compose and a [TMDb API key](https://www.themoviedb.org/set
 
 For a public setup behind Traefik, set `DOMAIN` in `.env` and restrict access with `AUTH__ALLOWED_USERS`, otherwise any Plex user can sign in. A Coolify preset is available in `docker-compose.coolify.yml`.
 
+## Requests
+
+Others can request movies and series from your server, no extra configuration needed. Whoever selects a server they own decides about its requests. Sign in and pick your server first.
+
+- Everyone with access to that server can sign in and request titles. With `AUTH__ALLOWED_USERS` set, accounts not listed there see nothing else.
+- Plex Home profiles: sign in with the owner account on the device, then pick the profile and enter its PIN.
+- The owner approves or declines, and gets a message on the notification service set under **Settings**.
+- A title shows as available once the owner's scan finds it.
+
 ## Configuration
 
 Everything is configured via environment variables (defaults in `app/config.py`). Nested keys use a double underscore, e.g. `TMDB__API_KEY`. Languages, streaming services, region and notifications are set in the app under **Settings**.

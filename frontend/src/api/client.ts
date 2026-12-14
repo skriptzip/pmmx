@@ -1,4 +1,4 @@
-import type { LibraryMovie, LibraryShow, Me, MissingAudio, MissingEpisode, MissingMovie, ScanProgress, ScanRun, Status, UserSettings } from './types'
+import type { HomeUser, MediaRequest, SearchResult, LibraryMovie, LibraryShow, Me, MissingAudio, MissingEpisode, MissingMovie, ScanProgress, ScanRun, Status, UserSettings } from './types'
 
 import { apiBase } from './server'
 
@@ -79,3 +79,21 @@ export const getSettings = () => req<UserSettings>('/settings')
 
 export const updateSettings = (settings: Partial<UserSettings> & { notification_config?: Record<string, string | undefined> }) =>
   req('/settings', { method: 'PUT', body: JSON.stringify(settings) })
+
+// Plex Home
+export const getHomeUsers = () => req<HomeUser[]>('/auth/home/users')
+
+export const switchHomeUser = (id: number, pin: string) =>
+  req<{ jwt: string }>('/auth/home/switch', { method: 'POST', body: JSON.stringify({ id, pin }) })
+
+// Requests
+export const searchTitles = (q: string, lang: string) =>
+  req<SearchResult[]>(`/requests/search?q=${encodeURIComponent(q)}&lang=${lang}`)
+
+export const getRequests = () => req<MediaRequest[]>('/requests')
+
+export const createRequest = (tmdb_id: number, media_type: 'movie' | 'tv', lang: string) =>
+  req(`/requests?lang=${lang}`, { method: 'POST', body: JSON.stringify({ tmdb_id, media_type }) })
+
+export const decideRequest = (id: number, status: 'approved' | 'declined') =>
+  req(`/requests/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) })

@@ -1,9 +1,10 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { createPlexPin, pollPlexPin, selectServer } from '../api/client'
+import { createPlexPin, getHomeUsers, getMe, pollPlexPin, selectServer, switchHomeUser } from '../api/client'
+import type { HomeUser } from '../api/types'
 import { t } from '../i18n'
 
-type Stage = 'idle' | 'waiting' | 'server_select' | 'done'
+type Stage = 'idle' | 'waiting' | 'server_select' | 'profile' | 'done'
 
 interface Server {
   name: string
@@ -22,6 +23,10 @@ export function Login({ onLogin }: { onLogin: (jwt: string) => void }) {
   const [servers, setServers] = useState<Server[]>([])
   const [pendingJwt, setPendingJwt] = useState('')
   const [error, setError] = useState('')
+  const [profiles, setProfiles] = useState<HomeUser[]>([])
+  const [profile, setProfile] = useState<HomeUser | null>(null)
+  const [pin, setPin] = useState('')
+  const afterServer = useRef<() => void>(() => {})
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const startLogin = useCallback(async () => {
@@ -50,11 +55,22 @@ export function Login({ onLogin }: { onLogin: (jwt: string) => void }) {
           setPendingJwt(res.jwt)
 
           const srvList = res.servers as Server[]
+          // Der Besitzer kann das Geraet an ein Plex-Home-Profil weitergeben
+          const next = async () => {
+            // erst nach der Serverwahl steht fest, ob man dessen Besitzer ist
+            const me = await getMe().catch(() => null)
+            const home = me?.is_admin && me.full_access ? await getHomeUsers().catch(() => []) : []
+            if (home.length) {
+              setProfiles(home)
+              setStage('profile')
+            } else onLogin(res.jwt)
+          }
 
-          if (srvList.length === 1) {
-            await selectServer(srvList[0].name, srvList[0].client_identifier ?? '')
-            onLogin(res.jwt)
+          if (srvList.length <= 1) {
+            if (srvList[0]) await selectServer(srvList[0].name, srvList[0].client_identifier ?? '')
+            next()
           } else {
+            afterServer.current = next
             setServers(srvList)
             setStage('server_select')
           }
@@ -75,9 +91,19 @@ export function Login({ onLogin }: { onLogin: (jwt: string) => void }) {
     try {
       // JWT is already in localStorage (stored above), so selectServer() is authenticated
       await selectServer(server.name, server.client_identifier ?? '')
-      onLogin(pendingJwt)
+      afterServer.current()
     } catch {
       setError(t('login.errServer'))
+    }
+  }
+
+  const pickProfile = async (user: HomeUser, userPin: string) => {
+    setError('')
+    try {
+      onLogin((await switchHomeUser(user.id, userPin)).jwt)
+    } catch {
+      setError(t('login.errProfile'))
+      setPin('')
     }
   }
 
@@ -181,6 +207,40 @@ export function Login({ onLogin }: { onLogin: (jwt: string) => void }) {
                   {s.owned && <span style={{ fontSize: 11, color: 'var(--success)' }}>{t('login.owned')}</span>}
                 </button>
               ))}
+            </motion.div>
+          )}
+          {stage === 'profile' && (
+            <motion.div key="profile" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <p style={{ marginBottom: 14, color: 'var(--muted)', fontSize: 14 }}>{t('login.who')}</p>
+              {profile ? (
+                <form onSubmit={e => { e.preventDefault(); pickProfile(profile, pin) }}>
+                  <label className="field" style={{ display: 'block' }}>
+                    <div className="field-label">{t('login.pinFor', { name: profile.name })}</div>
+                    <input type="password" inputMode="numeric" autoComplete="off" autoFocus maxLength={4}
+                      value={pin} onChange={e => setPin(e.target.value)} />
+                  </label>
+                  <button className="btn btn-primary btn-block" style={{ justifyContent: 'center' }} disabled={pin.length < 4}>
+                    {t('login.continue')}
+                  </button>
+                  <button type="button" className="btn btn-ghost btn-block" style={{ marginTop: 8, justifyContent: 'center' }}
+                    onClick={() => { setProfile(null); setPin(''); setError('') }}>
+                    {t('login.cancel')}
+                  </button>
+                </form>
+              ) : (
+                <>
+                  <button className="btn btn-primary btn-block" style={{ justifyContent: 'center', marginBottom: 8 }}
+                    onClick={() => onLogin(pendingJwt)}>
+                    {t('login.me')}
+                  </button>
+                  {profiles.map(u => (
+                    <button key={u.id} className="btn btn-ghost btn-block" style={{ justifyContent: 'center', marginBottom: 8 }}
+                      onClick={() => u.protected ? setProfile(u) : pickProfile(u, '')}>
+                      {u.name}
+                    </button>
+                  ))}
+                </>
+              )}
             </motion.div>
           )}
         </AnimatePresence>

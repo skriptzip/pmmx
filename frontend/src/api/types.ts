@@ -118,4 +118,29 @@ export interface Me {
   email: string
   thumb: string
   server_name: string
+  is_admin: boolean
+  full_access: boolean
+  requests_enabled: boolean
+}
+
+export interface SearchResult {
+  tmdb_id: number
+  media_type: 'movie' | 'tv'
+  title: string
+  year: number | null
+  poster_path: string | null
+  status: 'pending' | 'approved' | 'declined' | 'available' | null
+}
+
+export interface MediaRequest extends Omit<SearchResult, 'status'> {
+  id: number
+  status: NonNullable<SearchResult['status']>
+  username: string
+}
+
+export interface HomeUser {
+  id: number
+  name: string
+  thumb: string | null
+  protected: boolean
 }

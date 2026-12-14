@@ -14,6 +14,7 @@ from __future__ import annotations
 import secrets
 
 import httpx
+from plexapi.myplex import MyPlexAccount
 
 _HEADERS = {
     "Accept": "application/json",
@@ -99,3 +100,19 @@ def list_servers(token: str) -> list[dict]:
         for r in resp.json()
         if r.get("provides") == "server"
     ]
+
+
+def home_users(token: str) -> list[dict]:
+    """Plex Home profiles of this account (managed users and members)."""
+    return [
+        {"id": u.id, "name": u.title, "thumb": u.thumb, "protected": u.protected}
+        for u in MyPlexAccount(token=token).users()
+        if u.home
+    ]
+
+
+def switch_home_user(token: str, user_id: int, pin: str) -> tuple[str, str]:
+    """Return (token, title) of a home profile. Plex checks the PIN."""
+    account = MyPlexAccount(token=token)
+    user = next(u for u in account.users() if u.home and u.id == user_id)
+    return account.switchHomeUser(user, pin or None).authToken, user.title
