@@ -69,13 +69,13 @@ export function Requests({ user, onLogout }: { user: Me; onLogout: () => void })
     <div className="page">
       <div className="page-head">
         <h1 className="page-title">{t('req.title')}</h1>
-        {!user.full_access && (
-          <button className="btn btn-ghost btn-sm" onClick={onLogout}>{t('set.logout')}</button>
-        )}
       </div>
 
       {!user.full_access && (
-        <div className="action-stack" style={{ marginBottom: 12 }}><AccountSwitch user={user} /></div>
+        <div className="account-row">
+          <AccountSwitch user={user} />
+          <button className="btn btn-ghost btn-danger" onClick={onLogout}>{t('set.logout')}</button>
+        </div>
       )}
 
       <form className="row" style={{ marginBottom: 12 }} onSubmit={e => { e.preventDefault(); setQuery(input.trim()) }}>
