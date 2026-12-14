@@ -59,8 +59,11 @@ export function Login({ onLogin }: { onLogin: (jwt: string) => void }) {
           const next = async () => {
             // erst nach der Serverwahl steht fest, ob man dessen Besitzer ist
             const me = await getMe().catch(() => null)
-            const home = me?.is_admin && me.full_access ? await getHomeUsers().catch(() => []) : []
-            if (home.length) {
+            const home = me?.is_admin && me.full_access ? await getHomeUsers(res.jwt).catch(() => []) : []
+            // nur fragen, wenn es etwas zu waehlen oder eine eigene PIN gibt
+            if (home.length > 1 || home[0]?.protected) {
+              // sonst waere man nach einem Neuladen ohne PIN angemeldet
+              try { localStorage.removeItem('pmmx_token') } catch { /* */ }
               setProfiles(home)
               setStage('profile')
             } else onLogin(res.jwt)
@@ -100,7 +103,7 @@ export function Login({ onLogin }: { onLogin: (jwt: string) => void }) {
   const pickProfile = async (user: HomeUser, userPin: string) => {
     setError('')
     try {
-      onLogin((await switchHomeUser(user.id, userPin)).jwt)
+      onLogin((await switchHomeUser(pendingJwt, user.id, userPin)).jwt)
     } catch {
       setError(t('login.errProfile'))
       setPin('')
@@ -229,14 +232,10 @@ export function Login({ onLogin }: { onLogin: (jwt: string) => void }) {
                 </form>
               ) : (
                 <>
-                  <button className="btn btn-primary btn-block" style={{ justifyContent: 'center', marginBottom: 8 }}
-                    onClick={() => onLogin(pendingJwt)}>
-                    {t('login.me')}
-                  </button>
                   {profiles.map(u => (
-                    <button key={u.id} className="btn btn-ghost btn-block" style={{ justifyContent: 'center', marginBottom: 8 }}
+                    <button key={u.id} className={`btn ${u.self ? 'btn-primary' : 'btn-ghost'} btn-block`} style={{ justifyContent: 'center', marginBottom: 8 }}
                       onClick={() => u.protected ? setProfile(u) : pickProfile(u, '')}>
-                      {u.name}
+                      {u.self ? t('login.me') : u.name}
                     </button>
                   ))}
                 </>

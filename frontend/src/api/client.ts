@@ -80,11 +80,13 @@ export const getSettings = () => req<UserSettings>('/settings')
 export const updateSettings = (settings: Partial<UserSettings> & { notification_config?: Record<string, string | undefined> }) =>
   req('/settings', { method: 'PUT', body: JSON.stringify(settings) })
 
-// Plex Home
-export const getHomeUsers = () => req<HomeUser[]>('/auth/home/users')
+// Plex Home. Waehrend der Profilwahl liegt das Token nicht im Speicher, deshalb wird es mitgegeben.
+const bearer = (jwt: string) => ({ Authorization: `Bearer ${jwt}` })
 
-export const switchHomeUser = (id: number, pin: string) =>
-  req<{ jwt: string }>('/auth/home/switch', { method: 'POST', body: JSON.stringify({ id, pin }) })
+export const getHomeUsers = (jwt: string) => req<HomeUser[]>('/auth/home/users', { headers: bearer(jwt) })
+
+export const switchHomeUser = (jwt: string, id: number, pin: string) =>
+  req<{ jwt: string }>('/auth/home/switch', { method: 'POST', body: JSON.stringify({ id, pin }), headers: bearer(jwt) })
 
 // Requests
 export const searchTitles = (q: string, lang: string) =>

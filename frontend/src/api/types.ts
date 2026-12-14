@@ -143,4 +143,5 @@ export interface HomeUser {
   name: string
   thumb: string | null
   protected: boolean
+  self: boolean
 }

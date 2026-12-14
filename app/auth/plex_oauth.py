@@ -103,16 +103,24 @@ def list_servers(token: str) -> list[dict]:
 
 
 def home_users(token: str) -> list[dict]:
-    """Plex Home profiles of this account (managed users and members)."""
-    return [
-        {"id": u.id, "name": u.title, "thumb": u.thumb, "protected": u.protected}
-        for u in MyPlexAccount(token=token).users()
-        if u.home
+    """The account itself (self=True), followed by the other Plex Home profiles."""
+    account = MyPlexAccount(token=token)
+    own = {"id": account.id, "name": account.title, "thumb": account.thumb,
+           "protected": bool(account.protected), "self": True}
+    return [own] + [
+        {"id": u.id, "name": u.title, "thumb": u.thumb, "protected": u.protected, "self": False}
+        for u in account.users()
+        if u.home and u.id != account.id
     ]
 
 
 def switch_home_user(token: str, user_id: int, pin: str) -> tuple[str, str]:
-    """Return (token, title) of a home profile. Plex checks the PIN."""
+    """Return (token, title) of a home profile, including the own one. Plex checks the PIN."""
     account = MyPlexAccount(token=token)
+    if user_id == account.id:
+        # plexapi only switches to *other* users, so call the endpoint directly
+        data = account.query(f"{account.HOMEUSERS}/{user_id}/switch", account._session.post,
+                             params={"pin": pin} if pin else {})
+        return data.attrib["authenticationToken"], account.title
     user = next(u for u in account.users() if u.home and u.id == user_id)
     return account.switchHomeUser(user, pin or None).authToken, user.title

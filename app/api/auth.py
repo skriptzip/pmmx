@@ -119,6 +119,10 @@ async def select_home_user(
         logger.warning("Plex Home switch failed", exc_info=True)
         raise HTTPException(status_code=403, detail="Profile switch failed, check the PIN")
 
+    # the owner confirming their own PIN: their row must not be turned into a profile
+    if info["plex_uuid"] == admin.plex_uuid:
+        return {"jwt": create_access_token(admin.id, get_settings().secret_key)}
+
     result = await db.execute(select(User).where(User.plex_uuid == info["plex_uuid"]))
     user = result.scalar_one_or_none()
     if not user:
