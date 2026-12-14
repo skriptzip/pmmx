@@ -138,6 +138,7 @@ export interface MediaRequest extends Omit<SearchResult, 'status'> {
   id: number
   status: NonNullable<SearchResult['status']>
   username: string
+  mine: boolean
 }
 
 export interface HomeUser {

@@ -55,7 +55,7 @@ async def _available(db: AsyncSession, server_id: str) -> set[tuple[str, int]]:
     return found
 
 
-def _item(r: MediaRequest, username: str, available: set) -> dict:
+def _item(r: MediaRequest, username: str, available: set, user_id: int) -> dict:
     return {
         "id": r.id,
         "tmdb_id": r.tmdb_id,
@@ -65,6 +65,7 @@ def _item(r: MediaRequest, username: str, available: set) -> dict:
         "poster_path": r.poster_path,
         "status": "available" if (r.media_type, r.tmdb_id) in available else r.status,
         "username": username,
+        "mine": r.user_id == user_id,
     }
 
 
@@ -96,7 +97,7 @@ async def list_requests(user: User = Depends(require_requester), db: AsyncSessio
         q = q.where(MediaRequest.user_id == user.id)
     rows = await db.execute(q.order_by(MediaRequest.created_at.desc()))
     available = await _available(db, user.server_client_id)
-    return [_item(r, name, available) for r, name in rows]
+    return [_item(r, name, available, user.id) for r, name in rows]
 
 
 class NewRequest(BaseModel):
@@ -162,3 +163,20 @@ async def decide(
     row.status = body.status
     await db.commit()
     return {"message": "Updated"}
+
+
+@router.delete("/{request_id}")
+async def withdraw(
+    request_id: int,
+    user: User = Depends(require_requester),
+    db: AsyncSession = Depends(get_db),
+):
+    row = await db.get(MediaRequest, request_id)
+    if not row or row.user_id != user.id or row.server_id != user.server_client_id:
+        raise HTTPException(status_code=404, detail="Request not found")
+    # a declined request stays, otherwise it could be sent again and again
+    if row.status == "declined":
+        raise HTTPException(status_code=409, detail="Request was declined")
+    await db.delete(row)
+    await db.commit()
+    return {"message": "Withdrawn"}

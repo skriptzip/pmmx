@@ -99,5 +99,7 @@ export const getRequests = () => req<MediaRequest[]>('/requests')
 export const createRequest = (tmdb_id: number, media_type: 'movie' | 'tv', lang: string) =>
   req(`/requests?lang=${lang}`, { method: 'POST', body: JSON.stringify({ tmdb_id, media_type }) })
 
+export const withdrawRequest = (id: number) => req(`/requests/${id}`, { method: 'DELETE' })
+
 export const decideRequest = (id: number, status: 'approved' | 'declined') =>
   req(`/requests/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) })

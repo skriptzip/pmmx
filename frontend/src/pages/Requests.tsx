@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Film, Tv } from 'lucide-react'
 import { useState } from 'react'
-import { createRequest, decideRequest, getRequests, searchTitles } from '../api/client'
+import { createRequest, decideRequest, getRequests, searchTitles, withdrawRequest } from '../api/client'
 import type { Me, SearchResult } from '../api/types'
 import { AccountSwitch } from '../components/AccountSwitch'
 import { dateLocale, t } from '../i18n'
@@ -63,6 +63,7 @@ export function Requests({ user, onLogout }: { user: Me; onLogout: () => void })
     mutationFn: ({ id, status }: { id: number; status: 'approved' | 'declined' }) => decideRequest(id, status),
     onSettled: refresh,
   })
+  const withdraw = useMutation({ mutationFn: withdrawRequest, onSettled: refresh })
 
   return (
     <div className="page">
@@ -83,7 +84,7 @@ export function Requests({ user, onLogout }: { user: Me; onLogout: () => void })
         <button className="btn btn-primary" disabled={input.trim().length < 2}>{t('req.go')}</button>
       </form>
 
-      {(search.isError || list.isError || add.isError || decide.isError) && (
+      {(search.isError || list.isError || add.isError || decide.isError || withdraw.isError) && (
         <p style={{ color: 'var(--danger)', fontSize: 13 }}>{t('req.error')}</p>
       )}
 
@@ -108,6 +109,11 @@ export function Requests({ user, onLogout }: { user: Me; onLogout: () => void })
       {list.data?.map(r => (
         <Row key={r.id} item={r} sub={user.is_admin ? r.username : undefined}>
           <StateBadge status={r.status} />
+          {r.mine && (r.status === 'pending' || r.status === 'approved') && (
+            <button className="btn btn-ghost btn-sm" disabled={withdraw.isPending} onClick={() => withdraw.mutate(r.id)}>
+              {t('req.withdraw')}
+            </button>
+          )}
           {user.is_admin && r.status !== 'available' && (
             <div className="chip-row">
               {r.status !== 'approved' && (
