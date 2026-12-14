@@ -442,6 +442,8 @@ input[type="text"], input[type="password"], select {
   outline: none;
 }
 input:focus, select:focus { border-color: var(--accent); }
+/* Anmelde-Screen als Dialog ueber der App: Fokus und Escape bringt <dialog> mit */
+.auth-dialog { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--bg); color: var(--text); }
 .pin { position: relative; display: flex; justify-content: center; gap: 10px; margin: 0 0 14px; }
 /* ein unsichtbares Feld ueber den Kaestchen: Tastatur, Einfuegen und Screenreader funktionieren normal */
 .pin input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; }

@@ -1,17 +1,13 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { createPlexPin, getHomeUsers, getMe, pollPlexPin, selectServer } from '../api/client'
+import { createPlexPin, getHomeUsers, getMe, pollPlexPin, selectServer, type PlexServer as Server } from '../api/client'
 import type { HomeUser } from '../api/types'
 import { ProfilePicker } from '../components/ProfilePicker'
+import { AuthScreen } from '../components/AuthScreen'
+import { ServerList } from '../components/ServerList'
 import { t } from '../i18n'
 
 type Stage = 'idle' | 'waiting' | 'server_select' | 'profile' | 'done'
-
-interface Server {
-  name: string
-  owned: boolean
-  client_identifier: string
-}
 
 // Store JWT in localStorage immediately so req() can use it before onLogin() is called.
 function storeJwt(jwt: string) {
@@ -53,7 +49,7 @@ export function Login({ onLogin }: { onLogin: (jwt: string) => void }) {
           storeJwt(res.jwt)
           setPendingJwt(res.jwt)
 
-          const srvList = res.servers as Server[]
+          const srvList = res.servers
           // Der Besitzer kann das Geraet an ein Plex-Home-Profil weitergeben
           const next = async () => {
             // erst nach der Serverwahl steht fest, ob man dessen Besitzer ist
@@ -100,35 +96,7 @@ export function Login({ onLogin }: { onLogin: (jwt: string) => void }) {
   }
 
   return (
-    <div style={{
-      minHeight: '100dvh',
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: 24,
-    }}>
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        style={{
-          width: '100%',
-          maxWidth: 360,
-          background: 'var(--surface)',
-          border: '1px solid var(--border)',
-          borderRadius: 16,
-          padding: 32,
-          textAlign: 'center',
-        }}
-      >
-        <div style={{ marginBottom: 12 }}>
-          <img src="/icon.svg" alt="" width={72} height={72} style={{ borderRadius: 16 }} />
-        </div>
-        <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 6 }}>pmmx</h1>
-        <p style={{ color: 'var(--muted)', fontSize: 14, marginBottom: 28 }}>
-          {t('login.subtitle')}
-        </p>
-
+    <AuthScreen>
         <AnimatePresence mode="wait">
           {stage === 'idle' && (
             <motion.div key="idle" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
@@ -187,20 +155,10 @@ export function Login({ onLogin }: { onLogin: (jwt: string) => void }) {
 
           {stage === 'server_select' && (
             <motion.div key="select" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              <p style={{ marginBottom: 14, color: 'var(--muted)', fontSize: 14 }}>{t('login.selectServer')}</p>
-              {servers.map(s => (
-                <button
-                  key={s.name}
-                  className="btn btn-ghost"
-                  style={{ width: '100%', justifyContent: 'space-between', marginBottom: 8 }}
-                  onClick={() => handleServerSelect(s)}
-                >
-                  <span>{s.name}</span>
-                  {s.owned && <span style={{ fontSize: 11, color: 'var(--success)' }}>{t('login.owned')}</span>}
-                </button>
-              ))}
+              <ServerList servers={servers} onSelect={handleServerSelect} />
             </motion.div>
           )}
+
           {stage === 'profile' && (
             <motion.div key="profile" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
               <ProfilePicker users={profiles} jwt={pendingJwt} onDone={onLogin} />
@@ -211,7 +169,6 @@ export function Login({ onLogin }: { onLogin: (jwt: string) => void }) {
         {error && (
           <p style={{ marginTop: 16, color: 'var(--danger)', fontSize: 13 }}>{error}</p>
         )}
-      </motion.div>
-    </div>
+    </AuthScreen>
   )
 }

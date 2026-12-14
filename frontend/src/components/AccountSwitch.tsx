@@ -1,8 +1,11 @@
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import { getHomeUsers, getServers, selectServer, triggerScan, type PlexServer } from '../api/client'
 import type { HomeUser, Me } from '../api/types'
 import { t } from '../i18n'
+import { AuthScreen } from './AuthScreen'
 import { ProfilePicker } from './ProfilePicker'
+import { ServerList } from './ServerList'
 
 // Neu laden statt Cache leeren: nach einem Wechsel darf nichts vom Vorgaenger sichtbar bleiben
 const restart = () => window.location.assign('/')
@@ -18,6 +21,8 @@ export function AccountSwitch({ user }: { user: Me }) {
     action().catch(() => setError(true))
   }
 
+  const close = () => { setProfiles(null); setServers(null); setError(false) }
+
   const pickServer = (s: PlexServer) => load(async () => {
     await selectServer(s.name, s.client_identifier)
     // die Bibliothek stammt vom alten Server
@@ -25,46 +30,44 @@ export function AccountSwitch({ user }: { user: Me }) {
     restart()
   })
 
+  const failed = error && <p role="alert" style={{ color: 'var(--danger)', fontSize: 13, marginTop: 12 }}>{t('req.error')}</p>
+
   return (
     <>
       {user.can_switch_profile && (
-        <button className="btn btn-ghost" onClick={() => load(async () => {
-          setServers(null)
-          setProfiles(await getHomeUsers(jwt))
-        })}>
+        <button className="btn btn-ghost" onClick={() => load(async () => setProfiles(await getHomeUsers(jwt)))}>
           {t('acc.profile')}
         </button>
       )}
-      {profiles && (
-        <div>
-          <ProfilePicker users={profiles} jwt={jwt} onDone={next => {
-            localStorage.setItem('pmmx_token', next)
-            restart()
-          }} />
-        </div>
-      )}
-
       {!user.home_profile && (
-        <button className="btn btn-ghost" onClick={() => load(async () => {
-          setProfiles(null)
-          setServers(await getServers())
-        })}>
+        <button className="btn btn-ghost" onClick={() => load(async () => setServers(await getServers()))}>
           {t('acc.server')}
         </button>
       )}
-      {servers && (
-        <div className="action-stack">
-          {user.full_access && <div className="page-sub">{t('acc.scanHint')}</div>}
-          {servers.map(s => (
-            <button key={s.client_identifier} onClick={() => pickServer(s)}
-              className={`btn ${s.name === user.server_name ? 'btn-primary' : 'btn-ghost'}`}>
-              {s.name}
-            </button>
-          ))}
-        </div>
-      )}
 
-      {error && <p role="alert" style={{ color: 'var(--danger)', fontSize: 13 }}>{t('req.error')}</p>}
+      {(profiles || servers) ? createPortal(
+        <dialog className="auth-dialog" ref={d => { if (d && !d.open) d.showModal() }} onClose={close}>
+          <AuthScreen>
+            {profiles && (
+              <ProfilePicker users={profiles} jwt={jwt} onDone={next => {
+                localStorage.setItem('pmmx_token', next)
+                restart()
+              }} />
+            )}
+            {servers && (
+              <>
+                <ServerList servers={servers} onSelect={pickServer} />
+                {user.full_access && <div className="page-sub">{t('acc.scanHint')}</div>}
+              </>
+            )}
+            {failed}
+            <button className="btn btn-ghost btn-block" style={{ justifyContent: 'center', marginTop: 16 }} onClick={close}>
+              {t('login.cancel')}
+            </button>
+          </AuthScreen>
+        </dialog>,
+        document.body,
+      ) : failed}
     </>
   )
 }

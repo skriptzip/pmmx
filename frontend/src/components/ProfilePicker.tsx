@@ -53,7 +53,7 @@ export function ProfilePicker({ users, jwt, onDone }: {
           </div>
           <button type="button" className="btn btn-ghost btn-block" style={{ justifyContent: 'center' }}
             onClick={() => { setProfile(null); setPin(''); setError('') }}>
-            {t('login.cancel')}
+            {t('login.back')}
           </button>
         </>
       ) : (
