@@ -44,6 +44,8 @@ export const selectServer = (server_name: string, server_client_id: string) =>
     body: JSON.stringify({ server_name, server_client_id }),
   })
 
+export const getServers = () => req<PlexServer[]>('/auth/servers')
+
 export const getMe = () => req<Me>('/auth/me')
 
 // Missing

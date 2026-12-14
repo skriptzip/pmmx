@@ -442,6 +442,11 @@ input[type="text"], input[type="password"], select {
   outline: none;
 }
 input:focus, select:focus { border-color: var(--accent); }
+.pin { position: relative; display: flex; justify-content: center; gap: 10px; margin: 0 0 14px; }
+/* ein unsichtbares Feld ueber den Kaestchen: Tastatur, Einfuegen und Screenreader funktionieren normal */
+.pin input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; }
+.pin-box { width: 52px; height: 62px; display: flex; align-items: center; justify-content: center; font-size: 30px; background: var(--bg); border: 2px solid var(--border); border-radius: 10px; }
+.pin:focus-within .pin-box.active { border-color: var(--accent); }
 .field-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
 .field { margin-bottom: 12px; }
 .row { display: flex; gap: 8px; align-items: center; }

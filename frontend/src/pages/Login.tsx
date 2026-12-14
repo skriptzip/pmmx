@@ -1,7 +1,8 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { createPlexPin, getHomeUsers, getMe, pollPlexPin, selectServer, switchHomeUser } from '../api/client'
+import { createPlexPin, getHomeUsers, getMe, pollPlexPin, selectServer } from '../api/client'
 import type { HomeUser } from '../api/types'
+import { ProfilePicker } from '../components/ProfilePicker'
 import { t } from '../i18n'
 
 type Stage = 'idle' | 'waiting' | 'server_select' | 'profile' | 'done'
@@ -24,8 +25,6 @@ export function Login({ onLogin }: { onLogin: (jwt: string) => void }) {
   const [pendingJwt, setPendingJwt] = useState('')
   const [error, setError] = useState('')
   const [profiles, setProfiles] = useState<HomeUser[]>([])
-  const [profile, setProfile] = useState<HomeUser | null>(null)
-  const [pin, setPin] = useState('')
   const afterServer = useRef<() => void>(() => {})
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
@@ -97,16 +96,6 @@ export function Login({ onLogin }: { onLogin: (jwt: string) => void }) {
       afterServer.current()
     } catch {
       setError(t('login.errServer'))
-    }
-  }
-
-  const pickProfile = async (user: HomeUser, userPin: string) => {
-    setError('')
-    try {
-      onLogin((await switchHomeUser(pendingJwt, user.id, userPin)).jwt)
-    } catch {
-      setError(t('login.errProfile'))
-      setPin('')
     }
   }
 
@@ -214,32 +203,7 @@ export function Login({ onLogin }: { onLogin: (jwt: string) => void }) {
           )}
           {stage === 'profile' && (
             <motion.div key="profile" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              <p style={{ marginBottom: 14, color: 'var(--muted)', fontSize: 14 }}>{t('login.who')}</p>
-              {profile ? (
-                <form onSubmit={e => { e.preventDefault(); pickProfile(profile, pin) }}>
-                  <label className="field" style={{ display: 'block' }}>
-                    <div className="field-label">{t('login.pinFor', { name: profile.name })}</div>
-                    <input type="password" inputMode="numeric" autoComplete="off" autoFocus maxLength={4}
-                      value={pin} onChange={e => setPin(e.target.value)} />
-                  </label>
-                  <button className="btn btn-primary btn-block" style={{ justifyContent: 'center' }} disabled={pin.length < 4}>
-                    {t('login.continue')}
-                  </button>
-                  <button type="button" className="btn btn-ghost btn-block" style={{ marginTop: 8, justifyContent: 'center' }}
-                    onClick={() => { setProfile(null); setPin(''); setError('') }}>
-                    {t('login.cancel')}
-                  </button>
-                </form>
-              ) : (
-                <>
-                  {profiles.map(u => (
-                    <button key={u.id} className={`btn ${u.self ? 'btn-primary' : 'btn-ghost'} btn-block`} style={{ justifyContent: 'center', marginBottom: 8 }}
-                      onClick={() => u.protected ? setProfile(u) : pickProfile(u, '')}>
-                      {u.self ? t('login.me') : u.name}
-                    </button>
-                  ))}
-                </>
-              )}
+              <ProfilePicker users={profiles} jwt={pendingJwt} onDone={onLogin} />
             </motion.div>
           )}
         </AnimatePresence>

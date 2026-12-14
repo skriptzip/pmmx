@@ -107,7 +107,7 @@ export function App() {
               <Route path="/"         element={<Dashboard user={user!} />} />
               <Route path="/library"  element={<Library />} />
               <Route path="/audio"    element={<Audio />} />
-              <Route path="/settings" element={<SettingsPage onLogout={logout} />} />
+              <Route path="/settings" element={<SettingsPage user={user!} onLogout={logout} />} />
             </>}
             {user!.requests_enabled && (
               <Route path="/requests" element={<Requests user={user!} onLogout={logout} />} />

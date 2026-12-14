@@ -121,6 +121,8 @@ export interface Me {
   is_admin: boolean
   full_access: boolean
   requests_enabled: boolean
+  can_switch_profile: boolean
+  home_profile: boolean
 }
 
 export interface SearchResult {

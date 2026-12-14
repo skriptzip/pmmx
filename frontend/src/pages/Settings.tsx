@@ -4,6 +4,8 @@ import { Radio } from 'lucide-react'
 import { useState } from 'react'
 import { getSettings, triggerScan, updateSettings } from '../api/client'
 import { t } from '../i18n'
+import { AccountSwitch } from '../components/AccountSwitch'
+import type { Me } from '../api/types'
 import { qualityLabel } from '../quality'
 
 const STREAMING_OPTIONS = [
@@ -30,7 +32,7 @@ function SettingsInput({ label, value, onChange, placeholder, type = 'text' }: {
   )
 }
 
-export function Settings({ onLogout }: { onLogout: () => void }) {
+export function Settings({ user, onLogout }: { user: Me; onLogout: () => void }) {
   const qc = useQueryClient()
   const { data, isLoading } = useQuery({ queryKey: ['settings'], queryFn: getSettings })
   const [audioInput, setAudioInput] = useState('')
@@ -245,6 +247,7 @@ export function Settings({ onLogout }: { onLogout: () => void }) {
       <div className="card">
         <div className="card-title" style={{ marginBottom: 12 }}>{t('set.actions')}</div>
         <div className="action-stack">
+          <AccountSwitch user={user} />
           <button className="btn btn-ghost" onClick={() => triggerScan('availability')}>
             <Radio size={14} /> {t('set.checkAvailability')}
           </button>

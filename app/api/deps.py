@@ -8,7 +8,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.jwt import decode_access_token
+from app.auth.jwt import decode_access_token, decode_home_owner
 from app.config import get_settings
 from app.db.database import get_db as _get_db
 from app.db.models import User
@@ -63,6 +63,19 @@ async def require_full_access(user: User = Depends(get_current_user)) -> User:
     if not has_full_access(user):
         raise HTTPException(status_code=403, detail="Only requests are allowed for this account")
     return user
+
+
+async def get_home_context(
+    creds: HTTPAuthorizationCredentials = Depends(_bearer),
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> tuple[User | None, bool]:
+    """(owner whose Plex Home may be switched, whether this session is a switched profile)."""
+    owner_id = decode_home_owner(creds.credentials, get_settings().secret_key)
+    owner = await db.get(User, owner_id) if owner_id else user
+    if not owner or not (is_admin(owner) and has_full_access(owner)):
+        owner = None
+    return owner, owner_id is not None
 
 
 async def require_admin(user: User = Depends(get_current_user)) -> User:

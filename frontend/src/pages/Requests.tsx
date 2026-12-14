@@ -3,6 +3,7 @@ import { Film, Tv } from 'lucide-react'
 import { useState } from 'react'
 import { createRequest, decideRequest, getRequests, searchTitles } from '../api/client'
 import type { Me, SearchResult } from '../api/types'
+import { AccountSwitch } from '../components/AccountSwitch'
 import { dateLocale, t } from '../i18n'
 
 const BADGE = { pending: 'upcoming', approved: 'streamable', declined: 'missing', available: 'present' } as const
@@ -71,6 +72,10 @@ export function Requests({ user, onLogout }: { user: Me; onLogout: () => void })
           <button className="btn btn-ghost btn-sm" onClick={onLogout}>{t('set.logout')}</button>
         )}
       </div>
+
+      {!user.full_access && (
+        <div className="action-stack" style={{ marginBottom: 12 }}><AccountSwitch user={user} /></div>
+      )}
 
       <form className="row" style={{ marginBottom: 12 }} onSubmit={e => { e.preventDefault(); setQuery(input.trim()) }}>
         <input type="text" value={input} placeholder={t('req.search')} aria-label={t('req.search')}
