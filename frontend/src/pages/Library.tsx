@@ -3,6 +3,7 @@ import { Clapperboard, ExternalLink, Film, Loader2, RefreshCw, Search, TriangleA
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
+import { apiBase } from '../api/server'
 import { getLibraryMovies, getLibraryShows, getMissingEpisodes, getSettings, refreshShow } from '../api/client'
 import type { LibraryMovie, LibraryShow, MissingEpisode, StreamingService } from '../api/types'
 import { PosterProviders, ProviderLogos, TYPE_LABEL } from '../components/ProviderLogos'
@@ -11,15 +12,24 @@ import { locale, t } from '../i18n'
 import { isLowQuality, qualityLabel } from '../quality'
 
 const TMDB = 'https://image.tmdb.org/t/p'
-const TMDB_IMG = `${TMDB}/w342`
 const TMDB_LOGO = `${TMDB}/w45`
 
+// Eigenes Plex-Poster fuer Titel in der Bibliothek, TMDb als Fallback (und fuer alles, was fehlt).
 // Kleines Bild fuer das Raster, grosses nur auf dichten Displays. Spart Daten und Speicher auf dem Handy.
-const posterSrc = (path: string) => ({
-  src: `${TMDB}/w185${path}`,
-  srcSet: `${TMDB}/w185${path} 185w, ${TMDB}/w342${path} 342w`,
-  sizes: '(min-width: 900px) 176px, (min-width: 520px) 140px, 33vw',
-})
+function usePoster(item: { poster_path: string | null; plex_key: number | null }, grid = false) {
+  const [failed, setFailed] = useState(0)
+  const sources: ((w: number) => string)[] = []
+  if (item.plex_key != null) {
+    const token = encodeURIComponent(localStorage.getItem('pmmx_token') ?? '')
+    sources.push(w => `${apiBase()}/library/poster/${item.plex_key}?w=${w}&token=${token}`)
+  }
+  if (item.poster_path) sources.push(w => `${TMDB}/w${w}${item.poster_path}`)
+  const make = sources[failed]
+  const img = !make ? null
+    : grid ? { src: make(185), srcSet: `${make(185)} 185w, ${make(342)} 342w`, sizes: '(min-width: 900px) 176px, (min-width: 520px) 140px, 33vw' }
+    : { src: make(342) }
+  return { img, onError: () => setFailed(f => f + 1) }
+}
 
 // Sperrt das Scrollen der Seite hinter einem offenen Detailfenster
 function useBodyLock() {
@@ -68,14 +78,12 @@ function QualityBadge({ quality, className }: { quality: number | null; classNam
 // ─── Movie poster ────────────────────────────────────────────────────────────
 
 function PosterItem({ movie, onClick }: { movie: LibraryMovie; onClick: () => void }) {
-  const [imgErr, setImgErr] = useState(false)
-  const hasPoster = movie.poster_path && !imgErr
+  const { img, onError } = usePoster(movie, true)
 
   return (
     <div className="poster-item clickable" onClick={onClick}>
-      {hasPoster ? (
-        <img {...posterSrc(movie.poster_path!)} alt={movie.title} loading="lazy" decoding="async"
-          onError={() => setImgErr(true)} />
+      {img ? (
+        <img {...img} alt={movie.title} loading="lazy" decoding="async" onError={onError} />
       ) : (
         <div className="poster-placeholder">{movie.title}</div>
       )}
@@ -97,7 +105,7 @@ function PosterItem({ movie, onClick }: { movie: LibraryMovie; onClick: () => vo
 // ─── Movie detail panel ──────────────────────────────────────────────────────
 
 function MovieDetailPanel({ movie, onClose }: { movie: LibraryMovie; onClose: () => void }) {
-  const [imgErr, setImgErr] = useState(false)
+  const { img, onError } = usePoster(movie)
   const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 900
   useBodyLock()
 
@@ -127,9 +135,8 @@ function MovieDetailPanel({ movie, onClose }: { movie: LibraryMovie; onClose: ()
 
         {/* Header */}
         <div className="detail-panel-header">
-          {movie.poster_path && !imgErr ? (
-            <img className="detail-panel-poster" src={`${TMDB_IMG}${movie.poster_path}`}
-              alt={movie.title} onError={() => setImgErr(true)} />
+          {img ? (
+            <img className="detail-panel-poster" {...img} alt={movie.title} onError={onError} />
           ) : (
             <div className="detail-panel-poster"
               style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, color: 'var(--muted)', padding: 8, borderRadius: 6, background: 'var(--surface)' }}>
@@ -205,8 +212,7 @@ function MovieDetailPanel({ movie, onClose }: { movie: LibraryMovie; onClose: ()
 // ─── Show poster ─────────────────────────────────────────────────────────────
 
 function ShowPosterItem({ show, onClick }: { show: LibraryShow; onClick: () => void }) {
-  const [imgErr, setImgErr] = useState(false)
-  const hasPoster = show.poster_path && !imgErr
+  const { img, onError } = usePoster(show, true)
   const pct = show.episodes_total > 0
     ? (show.episodes_present / show.episodes_total) * 100
     : 100
@@ -216,9 +222,8 @@ function ShowPosterItem({ show, onClick }: { show: LibraryShow; onClick: () => v
   return (
     <div className="poster-cell">
       <div className="poster-item clickable" onClick={onClick}>
-        {hasPoster ? (
-          <img {...posterSrc(show.poster_path!)} alt={show.title} loading="lazy" decoding="async"
-            onError={() => setImgErr(true)} />
+        {img ? (
+          <img {...img} alt={show.title} loading="lazy" decoding="async" onError={onError} />
         ) : (
           <div className="poster-placeholder">{show.title}</div>
         )}
@@ -272,7 +277,7 @@ function ShowDetailPanel({ show, onClose, onUpdated }: {
   onClose: () => void
   onUpdated: (show: LibraryShow) => void
 }) {
-  const [imgErr, setImgErr] = useState(false)
+  const { img, onError } = usePoster(show)
   const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 900
   const queryClient = useQueryClient()
   useBodyLock()
@@ -322,9 +327,8 @@ function ShowDetailPanel({ show, onClose, onUpdated }: {
 
         {/* Header */}
         <div className="detail-panel-header">
-          {show.poster_path && !imgErr ? (
-            <img className="detail-panel-poster" src={`${TMDB_IMG}${show.poster_path}`}
-              alt={show.title} onError={() => setImgErr(true)} />
+          {img ? (
+            <img className="detail-panel-poster" {...img} alt={show.title} onError={onError} />
           ) : (
             <div className="detail-panel-poster"
               style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, color: 'var(--muted)', padding: 8, borderRadius: 6, background: 'var(--surface)' }}>

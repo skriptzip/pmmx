@@ -11,6 +11,7 @@ from app.api.auth import router as auth_router
 from app.api.deps import require_full_access
 from app.api.library import router as library_router
 from app.api.missing import router as missing_router
+from app.api.poster import router as poster_router
 from app.api.requests import router as requests_router
 from app.api.scan import router as scan_router
 from app.api.settings_routes import router as settings_router
@@ -57,6 +58,7 @@ app.include_router(auth_router, prefix="/auth", tags=["auth"])
 _full = [Depends(require_full_access)]
 app.include_router(missing_router, prefix="/missing", tags=["missing"], dependencies=_full)
 app.include_router(library_router, prefix="/library", tags=["library"], dependencies=_full)
+app.include_router(poster_router, tags=["library"])
 app.include_router(settings_router, prefix="/settings", tags=["settings"], dependencies=_full)
 app.include_router(scan_router, prefix="/scan", tags=["scan"], dependencies=_full)
 app.include_router(requests_router, prefix="/requests", tags=["requests"])
