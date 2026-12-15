@@ -452,8 +452,6 @@ input:focus, select:focus { border-color: var(--accent); }
 .field-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
 .field { margin-bottom: 12px; }
 .row { display: flex; gap: 8px; align-items: center; }
-.account-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-.account-row > .btn { flex: 1; justify-content: center; }
 .chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
 
 .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); gap: 12px; }

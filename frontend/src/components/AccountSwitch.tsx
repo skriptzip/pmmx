@@ -10,7 +10,8 @@ import { ServerList } from './ServerList'
 // Neu laden statt Cache leeren: nach einem Wechsel darf nichts vom Vorgaenger sichtbar bleiben
 const restart = () => window.location.assign('/')
 
-export function AccountSwitch({ user }: { user: Me }) {
+export function AccountSwitch({ user, small }: { user: Me; small?: boolean }) {
+  const button = `btn btn-ghost${small ? ' btn-sm' : ''}`
   const [profiles, setProfiles] = useState<HomeUser[] | null>(null)
   const [servers, setServers] = useState<PlexServer[] | null>(null)
   const [error, setError] = useState(false)
@@ -35,12 +36,12 @@ export function AccountSwitch({ user }: { user: Me }) {
   return (
     <>
       {user.can_switch_profile && (
-        <button className="btn btn-ghost" onClick={() => load(async () => setProfiles(await getHomeUsers(jwt)))}>
+        <button className={button} onClick={() => load(async () => setProfiles(await getHomeUsers(jwt)))}>
           {t('acc.profile')}
         </button>
       )}
       {!user.home_profile && (
-        <button className="btn btn-ghost" onClick={() => load(async () => setServers(await getServers()))}>
+        <button className={button} onClick={() => load(async () => setServers(await getServers()))}>
           {t('acc.server')}
         </button>
       )}
