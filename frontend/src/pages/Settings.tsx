@@ -51,7 +51,12 @@ export function Settings({ user, onLogout }: { user: Me; onLogout: () => void })
     onSuccess: () => qc.invalidateQueries({ queryKey: ['settings'] }),
   })
 
-  if (isLoading || !data) return <div className="page" style={{ color: 'var(--muted)' }}>{t('common.loading')}</div>
+  if (isLoading || !data) return (
+    <div className="page">
+      <div className="page-head"><h1 className="page-title">{t('set.title')}</h1></div>
+      <div className="loading-line">{t('common.loading')}</div>
+    </div>
+  )
 
   const provider = notifProvider ?? data.notification_provider
   const resolvedNtfyUrl = ntfyUrl ?? data.ntfy_url

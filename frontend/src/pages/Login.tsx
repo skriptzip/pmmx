@@ -111,7 +111,7 @@ export function Login({ onLogin }: { onLogin: (jwt: string) => void }) {
           )}
 
           {stage === 'waiting' && (
-            <motion.div key="waiting" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <motion.div key="waiting" style={{ minHeight: 250 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
               {authUrl ? (
                 <>
                   <p style={{ fontSize: 14, color: 'var(--muted)', marginBottom: 16, lineHeight: 1.6 }}>

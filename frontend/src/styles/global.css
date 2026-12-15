@@ -23,6 +23,8 @@ html {
   background: var(--bg);
   /* Nie horizontal scrollen: verhindert, dass einzelne Elemente die ganze App verschieben */
   overflow-x: clip;
+  /* Platz fuer die Scrollleiste immer reservieren, sonst springt die Breite */
+  scrollbar-gutter: stable;
   -webkit-text-size-adjust: 100%;
 }
 body {
@@ -405,6 +407,8 @@ button.lang-tag:hover { color: var(--danger); }
   z-index: 101;
   padding-bottom: calc(16px + env(safe-area-inset-bottom));
 }
+/* feste Hoehe, damit das Fenster beim Nachladen der Episoden nicht waechst */
+.detail-panel.tall { height: 88dvh; }
 .detail-panel-handle { width: 38px; height: 4px; background: var(--border); border-radius: 2px; margin: 10px auto 0; }
 .detail-panel-header { display: flex; gap: 14px; padding: 16px; align-items: flex-start; }
 .detail-panel-body { padding: 0 16px 8px; }
@@ -590,6 +594,7 @@ input:focus, select:focus { border-color: var(--accent); }
     border-bottom: 1px solid var(--border);
     padding-bottom: 16px;
   }
+  .detail-panel.tall { height: 90dvh; }
   .detail-panel-handle { display: none; }
   .detail-panel-poster { width: 110px; height: 165px; }
   .detail-backdrop { backdrop-filter: blur(8px); }

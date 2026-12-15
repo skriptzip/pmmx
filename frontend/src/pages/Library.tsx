@@ -300,6 +300,7 @@ function ShowDetailPanel({ show, onClose, onUpdated }: {
   }, {})
   const sortedSeasons = Object.entries(seasons)
     .sort(([a], [b]) => Number(a) - Number(b))
+  const panelClass = `detail-panel${show.missing_count > 0 ? ' tall' : ''}`
 
   return (
     <>
@@ -311,7 +312,7 @@ function ShowDetailPanel({ show, onClose, onUpdated }: {
         onClick={onClose}
       />
       <motion.div
-        className="detail-panel"
+        className={panelClass}
         initial={isDesktop ? { opacity: 0, scale: 0.96 } : { y: '100%' }}
         animate={isDesktop ? { opacity: 1, scale: 1 } : { y: 0 }}
         exit={isDesktop ? { opacity: 0, scale: 0.96 } : { y: '100%' }}
