@@ -36,9 +36,6 @@ function stageName(stage: ScanProgress['stage']) {
 }
 
 function ScanProgressCard({ progress }: { progress: ScanProgress }) {
-  const showMovies = progress.movies_total > 0
-  const showShows = progress.shows_total > 0
-
   return (
     <motion.div
       className="card"
@@ -49,31 +46,26 @@ function ScanProgressCard({ progress }: { progress: ScanProgress }) {
         <Loader2 size={15} className="icon-spin" /> {stageName(progress.stage)}
       </div>
 
-      {showMovies && (
-        <div style={{ marginBottom: 8 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--muted)' }}>
-            <span>{t('common.movies')}</span>
-            <span>{progress.movies_checked} / {progress.movies_total}</span>
-          </div>
-          <ProgressBar value={progress.movies_checked} total={progress.movies_total} />
+      {/* immer beide Balken und die Titelzeile, damit die Karte waehrend des Scans nicht waechst */}
+      <div style={{ marginBottom: 8 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--muted)' }}>
+          <span>{t('common.movies')}</span>
+          <span>{progress.movies_checked} / {progress.movies_total}</span>
         </div>
-      )}
+        <ProgressBar value={progress.movies_checked} total={progress.movies_total} />
+      </div>
 
-      {showShows && (
-        <div style={{ marginBottom: 8 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--muted)' }}>
-            <span>{t('common.series')}</span>
-            <span>{progress.shows_checked} / {progress.shows_total}</span>
-          </div>
-          <ProgressBar value={progress.shows_checked} total={progress.shows_total} />
+      <div style={{ marginBottom: 8 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--muted)' }}>
+          <span>{t('common.series')}</span>
+          <span>{progress.shows_checked} / {progress.shows_total}</span>
         </div>
-      )}
+        <ProgressBar value={progress.shows_checked} total={progress.shows_total} />
+      </div>
 
-      {progress.current_item && (
-        <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {progress.current_item}
-        </div>
-      )}
+      <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        {progress.current_item || '\u00a0'}
+      </div>
     </motion.div>
   )
 }
@@ -84,7 +76,8 @@ export function Dashboard({ user }: { user: Me }) {
   const audio = useQuery({ queryKey: ['missing-audio'], queryFn: getMissingAudio })
   const scans = useQuery({ queryKey: ['scan-status'], queryFn: getScanStatus, refetchInterval: 5000 })
 
-  const minQuality = useQuery({ queryKey: ['settings'], queryFn: getSettings }).data?.min_quality ?? 0
+  const settings = useQuery({ queryKey: ['settings'], queryFn: getSettings })
+  const minQuality = settings.data?.min_quality ?? 0
   const libMovies = useQuery({ queryKey: ['library-movies', 'all'], queryFn: () => getLibraryMovies(), enabled: minQuality > 0 })
   const libShows = useQuery({ queryKey: ['library-shows', 'all'], queryFn: () => getLibraryShows(), enabled: minQuality > 0 })
   const lowCards = minQuality === 0 ? [] : [
@@ -134,6 +127,8 @@ export function Dashboard({ user }: { user: Me }) {
         )}
       </div>
 
+      {/* erst mit den Einstellungen steht fest, ob es 4 oder 6 Kacheln sind */}
+      {settings.isLoading ? <div className="loading-line">{t('common.loading')}</div> : <>
       <div className="stat-grid" style={{ marginBottom: 14 }}>
         {[
           { label: t('dash.missingMovies'), value: movies.data?.filter(m => m.status !== 'upcoming').length ?? '–', accent: 'var(--danger)' },
@@ -156,21 +151,6 @@ export function Dashboard({ user }: { user: Me }) {
       </div>
 
       <div className="dash-grid">
-      <div>
-      {isScanning && progress.data && (
-        <ScanProgressCard progress={progress.data} />
-      )}
-
-      {audio.data && audio.data.length > 0 && (
-        <div className="card">
-          <span style={{ color: 'var(--warning)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6, marginRight: 6 }}>
-            <AlertTriangle size={14} /> {t('dash.filesCount', { n: audio.data.length })}
-          </span>
-          <span style={{ color: 'var(--muted)', fontSize: 13 }}>{t('dash.withMissingLangs')}</span>
-        </div>
-      )}
-      </div>
-
       <div className="card">
       <div className="action-stack">
       <button
@@ -193,7 +173,7 @@ export function Dashboard({ user }: { user: Me }) {
       </button>
       </div>
 
-      {latestScan && !isScanning && (
+      {latestScan && (
         <div style={{ fontSize: 12, color: 'var(--muted)', textAlign: 'center', marginTop: 14 }}>
           {t('dash.lastScan')} {latestScan.started_at ? new Date(latestScan.started_at).toLocaleString(dateLocale) : '–'}
           {' · '}
@@ -207,7 +187,23 @@ export function Dashboard({ user }: { user: Me }) {
         </div>
       )}
       </div>
+
+      <div>
+      {isScanning && progress.data && (
+        <ScanProgressCard progress={progress.data} />
+      )}
+
+      {audio.data && audio.data.length > 0 && (
+        <div className="card">
+          <span style={{ color: 'var(--warning)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6, marginRight: 6 }}>
+            <AlertTriangle size={14} /> {t('dash.filesCount', { n: audio.data.length })}
+          </span>
+          <span style={{ color: 'var(--muted)', fontSize: 13 }}>{t('dash.withMissingLangs')}</span>
+        </div>
+      )}
       </div>
+      </div>
+      </>}
     </div>
   )
 }
