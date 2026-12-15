@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { createRequest, decideRequest, getRequests, searchTitles, withdrawRequest } from '../api/client'
 import type { Me, SearchResult } from '../api/types'
 import { AccountSwitch } from '../components/AccountSwitch'
+import { ProviderLogos } from '../components/ProviderLogos'
 import { dateLocale, t } from '../i18n'
 
 const BADGE = { pending: 'upcoming', approved: 'streamable', declined: 'missing', available: 'present' } as const
@@ -16,14 +17,14 @@ function StateBadge({ status }: { status: NonNullable<SearchResult['status']> })
   )
 }
 
-function Row({ item, sub, children }: {
-  item: Omit<SearchResult, 'status'>; sub?: string; children: React.ReactNode
+function Row({ item, sub, extra, children }: {
+  item: Omit<SearchResult, 'status'>; sub?: string; extra?: React.ReactNode; children: React.ReactNode
 }) {
   const Icon = item.media_type === 'movie' ? Film : Tv
   return (
     <div className="card row">
       {item.poster_path
-        ? <img src={`https://image.tmdb.org/t/p/w92${item.poster_path}`} alt="" width={46} loading="lazy" style={{ borderRadius: 6 }} />
+        ? <img src={`https://image.tmdb.org/t/p/w92${item.poster_path}`} alt="" width={46} height={69} loading="lazy" style={{ borderRadius: 6, objectFit: 'cover' }} />
         : <Icon size={46} />}
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{item.title}</div>
@@ -32,6 +33,7 @@ function Row({ item, sub, children }: {
           {item.year ? ` · ${item.year}` : ''}
           {sub ? ` · ${sub}` : ''}
         </div>
+        {extra}
       </div>
       {children}
     </div>
@@ -107,7 +109,10 @@ export function Requests({ user, onLogout }: { user: Me; onLogout: () => void })
 
       {list.data?.length === 0 && <div className="loading-line">{t('req.empty')}</div>}
       {list.data?.map(r => (
-        <Row key={r.id} item={r} sub={user.is_admin ? r.username : undefined}>
+        <Row key={r.id} item={r} sub={user.is_admin ? r.username : undefined}
+          extra={r.streaming_services && (r.streaming_services.length
+            ? <ProviderLogos services={r.streaming_services} />
+            : <div className="page-sub">{t('lib.noStreaming')}</div>)}>
           <StateBadge status={r.status} />
           {r.mine && (r.status === 'pending' || r.status === 'approved') && (
             <button className="btn btn-ghost btn-sm" disabled={withdraw.isPending} onClick={() => withdraw.mutate(r.id)}>

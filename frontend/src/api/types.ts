@@ -139,6 +139,7 @@ export interface MediaRequest extends Omit<SearchResult, 'status'> {
   status: NonNullable<SearchResult['status']>
   username: string
   mine: boolean
+  streaming_services?: StreamingService[] // nur fuer den Admin, nur bei offenen Anfragen
 }
 
 export interface HomeUser {

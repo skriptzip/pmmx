@@ -15,6 +15,7 @@ from app.api.deps import get_current_user, get_db, is_admin, require_admin, serv
 from app.config import get_settings
 from app.db.models import LibraryMovie, LibraryShow, MediaRequest, User
 from app.notifications.notifier import notifier_for
+from app.tmdb.cache import get_cached_providers, set_cached_providers
 from app.tmdb.client import TMDbClient
 
 logger = logging.getLogger(__name__)
@@ -53,6 +54,29 @@ async def _available(db: AsyncSession, server_id: str) -> set[tuple[str, int]]:
         )
         found.update((media_type, i) for i in ids.scalars())
     return found
+
+
+async def _add_providers(db: AsyncSession, items: list[dict], region: str) -> None:
+    """Where each still open request can be streamed, rented or bought. Skipped on TMDb errors."""
+    client = TMDbClient(get_settings().tmdb.api_key)
+    try:
+        # shortcut: sequential, first load waits for every uncached title; parallelise if that gets slow
+        for item in items:
+            if item["status"] not in ("pending", "approved"):
+                continue
+            key = (item["tmdb_id"], item["media_type"])
+            data = await get_cached_providers(db, *key)
+            if data is None:
+                data = await asyncio.to_thread(client.get_watch_providers, *key)
+                await set_cached_providers(db, *key, data)
+            item["streaming_services"] = data.get(region, [])
+        await db.commit()
+    except Exception:
+        # the list itself matters more than the logos
+        logger.exception("Could not load watch providers")
+        await db.rollback()
+    finally:
+        client.close()
 
 
 def _item(r: MediaRequest, username: str, available: set, user_id: int) -> dict:
@@ -97,7 +121,10 @@ async def list_requests(user: User = Depends(require_requester), db: AsyncSessio
         q = q.where(MediaRequest.user_id == user.id)
     rows = await db.execute(q.order_by(MediaRequest.created_at.desc()))
     available = await _available(db, user.server_client_id)
-    return [_item(r, name, available, user.id) for r, name in rows]
+    items = [_item(r, name, available, user.id) for r, name in rows]
+    if is_admin(user):
+        await _add_providers(db, items, user.streaming_region or "DE")
+    return items
 
 
 class NewRequest(BaseModel):
